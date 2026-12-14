@@ -99,6 +99,14 @@ The prototype is a design demonstration. Authentication, persistent storage, fil
 
 ## Project Documentation
 
+### Governance & Project Initiation
+
+- [Project Charter](docs/CHARTER.md)
+- [Agreed MVP](docs/MVP.md)
+- [Prior-Work Snapshot](docs/PRIOR_WORK.md)
+
+### Analysis & Design
+
 - [Project Proposal](docs/01_project_proposal.md)
 - [Literature Review](docs/03_literature_review.md)
 - [Existing Systems Comparison](docs/04_existing_systems_comparison%20%283%29.md)
@@ -113,7 +121,7 @@ Project management and risk analysis is also documented in the project and will 
 
 We use GitHub for version control and document management, and YouTrack for task allocation and progress tracking.
 
-**YouTrack:** [Student E-Portfolio Project](https://student-eportfolio-aitu.youtrack.cloud)
+**YouTrack:** [Student E-Portfolio Project (DIP)](https://student-eportfolio-aitu.youtrack.cloud/)
 
 **GitHub:** [Project Repository](https://github.com/tamerlan31321414/student-e-portfolio-system)
 
