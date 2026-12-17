@@ -1,0 +1,44 @@
+# Environment variables
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Node.js / Frontend
+node_modules/
+src/frontend/dist/
+src/frontend/dist-ssr/
+*.local
+*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Go binaries, build artifacts, and test outputs
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+coverage.out
+coverage.html
+bin/
+src/backend/bin/
+src/backend/server
+src/backend/main
+src/backend/api
+src/backend/eportfolio-backend
+src/backend/tmp/
+go.work
+go.work.sum
+
+# IDE / OS
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
