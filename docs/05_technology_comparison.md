@@ -6,9 +6,9 @@
 
 **Supervisor:** Kamila Tanyrbergenova
 
-**Date:** October 20, 2026
+**Date:** October 20, 2026 (Updated: December 17, 2026)
 
-**Status:** Draft — Technology Selection
+**Status:** Finalized — Confirmed Technology Stack
 
 ## 1. Introduction
 
@@ -18,15 +18,14 @@ Students will be able to create digital portfolios, upload certificates, organiz
 
 Selecting suitable technologies is important for developing the system. The technologies should support the project's functional requirements, provide appropriate security features, and allow future improvements.
 
-This document compares three main technology categories:
+This document compares the core technology categories and documents the finalized implementation stack:
 
 1. Frontend development frameworks.
 2. Backend development technologies.
 3. Database management systems.
+4. Supporting infrastructure (caching, object storage, and containerization).
 
-Three alternatives are considered for each category.
-
-The selected technologies are preliminary recommendations and may be revised after further technical evaluation.
+Following technical evaluation and prototyping, the final technology stack has been confirmed as **Go (Gin)**, **React + TypeScript**, **PostgreSQL**, **Redis**, **MinIO (S3)**, and **Docker**.
 
 ## 2. Evaluation Criteria
 
@@ -106,23 +105,36 @@ Angular is a web application framework maintained by Google.
 
 ### 3.5 Selected Frontend Technology
 
-**Proposed choice: React**
+**Final choice: React + TypeScript (with Vite, Tailwind CSS, and React Router)**
 
-React is recommended for the initial development of the Student E-Portfolio System.
+React with TypeScript is confirmed as the frontend technology for the Student E-Portfolio System.
 
-The interface can be divided into reusable components such as Student Profile, Achievement List, Achievement Form, and Analytics Dashboard.
+The interface is divided into reusable, strongly typed components such as Login, Registration, Student Dashboard, Student Profile, Achievement List, Achievement Form, and Analytics Dashboard.
 
-React also allows the application to communicate with a backend API and display information retrieved from the database.
-
-The final decision should consider the team's experience with React and alternative frameworks.
+Adding TypeScript ensures compile-time type safety across API contracts and form payloads, Vite provides fast development builds, Tailwind CSS enables consistent responsive styling, and React Router manages client-side routing and protected views.
 
 ## 4. Backend Technology Comparison
 
 The backend will process user requests, manage achievements, validate data, control access to records, and provide information for the analytics dashboard.
 
-Three alternatives are considered: Node.js with Express, Django, and Spring Boot.
+Four alternatives are considered: Go with Gin, Node.js with Express, Django, and Spring Boot.
 
-### 4.1 Node.js with Express
+### 4.1 Go with Gin
+
+Go is a statically typed, compiled programming language designed for simplicity, performance, and concurrency. Gin is a lightweight, high-performance HTTP web framework for Go.
+
+**Advantages:**
+- High performance and low memory footprint as a compiled binary.
+- Strong static typing reduces runtime errors in API handlers and models.
+- Clean middleware pipeline for JWT authentication, CORS, logging, and recovery.
+- Built-in testing framework (`go test`) and standard cryptography ecosystem (`bcrypt`, JWT).
+- Straightforward deployment inside Docker containers.
+
+**Limitations:**
+- Authentication, authorization, and database migrations are explicitly wired rather than bundled like in full-stack frameworks.
+- Uses a separate programming language from the TypeScript frontend.
+
+### 4.2 Node.js with Express
 
 Node.js is a JavaScript runtime environment. Express is a framework for creating web applications and HTTP APIs.
 
@@ -138,7 +150,7 @@ Node.js is a JavaScript runtime environment. Express is a framework for creating
 - Input validation and secure file uploads must be configured.
 - Developers must establish a suitable project structure.
 
-### 4.2 Django
+### 4.3 Django
 
 Django is a Python web framework for developing database-driven applications.
 
@@ -153,7 +165,7 @@ Django is a Python web framework for developing database-driven applications.
 - A separate frontend requires API integration.
 - Some framework functionality may be unnecessary for the first version.
 
-### 4.3 Spring Boot
+### 4.4 Spring Boot
 
 Spring Boot is a Java framework used to develop standalone applications and web services.
 
@@ -168,30 +180,28 @@ Spring Boot is a Java framework used to develop standalone applications and web 
 - May introduce additional configuration and learning requirements.
 - Can increase initial development effort for an inexperienced team.
 
-### 4.4 Backend Comparison Table
+### 4.5 Backend Comparison Table
 
-| Criteria | Node.js + Express | Django | Spring Boot |
-|---|---|---|---|
-| Programming language | JavaScript | Python | Java |
-| REST API development | Supported | Supported | Supported |
-| Built-in authentication | Additional implementation | Available | Through Spring Security |
-| Database integration | Supported | ORM available | Supported |
-| Architecture | Flexible | Structured | Structured |
-| Initial setup | Relatively lightweight | Framework setup | Framework setup |
+| Criteria | Go + Gin | Node.js + Express | Django | Spring Boot |
+|---|---|---|---|---|
+| Programming language | Go | JavaScript / TypeScript | Python | Java |
+| REST API development | Supported (high performance) | Supported | Supported | Supported |
+| Type safety | Compile-time static typing | Optional (via TypeScript) | Dynamic (optional type hints) | Compile-time static typing |
+| Built-in authentication | Middleware + JWT/bcrypt | Additional implementation | Available | Through Spring Security |
+| Database integration | Supported (`pgx` / `database/sql`) | Supported | ORM available | Supported |
+| Built-in testing | Standard `go test` | External runner required | Built-in test runner | JUnit / Spring Test |
+| Architecture | Lightweight & modular | Flexible | Structured | Structured |
+| Initial setup | Lightweight single binary | Relatively lightweight | Framework setup | Framework setup |
 
-### 4.5 Selected Backend Technology
+### 4.6 Selected Backend Technology
 
-**Proposed choice: Node.js with Express**
+**Final choice: Go with Gin**
 
-Node.js with Express is recommended for the initial backend implementation.
+After further technical evaluation, **Go with Gin** was selected as the final backend technology over the initial Node.js + Express draft recommendation.
 
-The system requires API endpoints for user profiles, achievements, document metadata, and analytics.
+The system requires reliable, secure REST API endpoints for authentication, user profiles, achievements, document metadata, and analytics. Go + Gin provides compile-time type safety, predictable performance, simple explicit middleware for JWT authentication and CORS, and built-in unit testing (`go test`) without heavy framework overhead.
 
-Express allows the backend to implement these endpoints and communicate with the selected database.
-
-Using JavaScript for both frontend and backend can reduce the number of programming languages used in the project.
-
-Security measures, including password hashing, input validation, authorization, and secure file processing, must be implemented and tested separately.
+Password hashing (`bcrypt`), JWT token generation/validation, strict request validation, and parameterized SQL queries with PostgreSQL are implemented directly in modular Go packages.
 
 ## 5. Database Technology Comparison
 
@@ -259,51 +269,54 @@ MongoDB is a document-oriented NoSQL database.
 
 ### 5.5 Selected Database Technology
 
-**Proposed choice: PostgreSQL**
+**Final choice: PostgreSQL**
 
-PostgreSQL is recommended because the planned application contains related entities.
+PostgreSQL is confirmed as the primary relational database because the application manages strongly related entities.
 
-For example, one student can have multiple achievements. Each achievement may belong to a category and contain supporting document information.
+For example, one student can have multiple achievements. Each achievement may belong to a category and contain supporting document metadata stored in MinIO.
 
-A relational database allows these relationships to be represented using primary keys and foreign keys.
+A relational database allows these relationships to be represented cleanly using primary keys, unique constraints, and foreign keys.
 
-PostgreSQL also supports aggregate queries for calculating the total number of achievements, grouping them by category, and analyzing changes over time.
+PostgreSQL also supports aggregate SQL queries for calculating the total number of achievements, grouping them by category, and analyzing progress over time.
 
-MySQL is a reasonable alternative. MongoDB may also be considered if the project later requires more flexible document structures.
+## 6. Supporting Infrastructure & Finalized Technology Stack
 
-## 6. Proposed Technology Stack
+In addition to the frontend, backend, and primary relational database, the project confirms three infrastructure technologies required for production-ready caching, file storage, and reproducible environments:
 
-Based on the comparison, the following technology stack is proposed.
+- **Redis:** An in-memory data store used for caching frequent analytics queries, rate limiting authentication endpoints, and managing ephemeral session/token revocation state.
+- **MinIO (S3-Compatible Object Storage):** Self-hosted S3-compatible storage dedicated to storing uploaded student certificates, PDFs, and supporting achievement evidence securely outside the relational database.
+- **Docker & Docker Compose:** Containerization for running PostgreSQL, Redis, and MinIO consistently across all team members' machines and deployment environments.
 
-| Component | Proposed Technology | Purpose |
+Based on the comparison and technical evaluation, the following **final technology stack** is locked in for implementation:
+
+| Component | Finalized Technology | Purpose |
 |---|---|---|
-| Frontend | React | User interface and dashboards |
-| Backend | Node.js + Express | API and application logic |
-| Database | PostgreSQL | Storage of student and achievement records |
-| API Communication | REST with JSON | Communication between frontend and backend |
-| Version Control | Git and GitHub | Collaboration and source code management |
-| Project Management | YouTrack | Task tracking and project planning |
+| Frontend | React + TypeScript (Vite, Tailwind CSS, React Router) | User interface, auth flows, portfolio management, and analytics dashboards |
+| Backend | Go (Gin) | REST API, JWT authentication, bcrypt hashing, business logic, and CORS |
+| Primary Database | PostgreSQL | Relational storage of users, profiles, achievements, categories, and metadata |
+| Cache / In-Memory Store | Redis | Analytics caching, rate limiting, and ephemeral session state |
+| Object Storage | MinIO (S3-compatible) | Storage of uploaded certificates, PDFs, and supporting documents |
+| Containerization | Docker & Docker Compose | Reproducible local development and service orchestration |
+| API Communication | REST with JSON | Standardized HTTP communication between frontend and backend |
+| Version Control | Git and GitHub | Collaboration, branching, and Pull Request reviews |
+| Project Management | YouTrack | Task tracking and sprint planning |
 | UI Prototyping | Figma | Interface mockups and user flows |
-
-These technologies represent the proposed architecture. Implementation and testing have not yet been completed.
 
 ## 7. Relationship Between Technologies and Requirements
 
-The proposed technologies should support the functional requirements identified in the Requirements Specification.
+The finalized technologies directly support the functional and non-functional requirements identified in the Requirements Specification.
 
-| Requirement | Proposed Technology | Implementation Approach |
+| Requirement | Finalized Technology | Implementation Approach |
 |---|---|---|
-| FR-01: Authentication | React, Express, PostgreSQL | Login interface, backend authentication, user records |
-| FR-02: Student Profile | React, Express, PostgreSQL | Profile forms, API endpoints, profile database tables |
-| FR-03: Achievement Management | React, Express, PostgreSQL | Achievement forms and CRUD operations |
-| FR-04: Document Upload | React, Express | File upload interface and secure backend processing |
-| FR-05: Achievement Analytics | React, Express, PostgreSQL | Aggregation queries, API responses, charts |
-| FR-06: Achievement Filtering | React, Express, PostgreSQL | Filtering interface and database queries |
-| NFR-01: Security | Express, PostgreSQL | Authentication, authorization, input validation |
-| NFR-02: Usability | React | Clear interface structure and usability testing |
-| NFR-03: Compatibility | React | Browser compatibility testing |
-
-Document file storage has not yet been selected. The application may use local storage during development or an external object-storage service, depending on deployment and security requirements.
+| FR-01: Authentication | React + TypeScript, Go (Gin), PostgreSQL | Registration/Login UI, JWT middleware, bcrypt password hashing, `users` table |
+| FR-02: Student Profile | React + TypeScript, Go (Gin), PostgreSQL | Profile forms, protected API endpoints, relational profile tables |
+| FR-03: Achievement Management | React + TypeScript, Go (Gin), PostgreSQL | Achievement CRUD forms, validated REST endpoints, relational storage |
+| FR-04: Document Upload | React + TypeScript, Go (Gin), MinIO (S3), PostgreSQL | Multipart upload flow, file validation, object storage in MinIO, metadata in PostgreSQL |
+| FR-05: Achievement Analytics | React + TypeScript, Go (Gin), PostgreSQL, Redis | SQL aggregation queries, cached analytics summaries in Redis, interactive charts |
+| FR-06: Achievement Filtering | React + TypeScript, Go (Gin), PostgreSQL | Filter UI and indexed parameterized SQL queries |
+| NFR-01: Security | Go (Gin), PostgreSQL, Redis | JWT auth middleware, bcrypt hashing, CORS policy, input validation, rate limiting |
+| NFR-02: Usability | React + TypeScript, Tailwind CSS | Responsive, accessible UI components and usability testing |
+| NFR-03: Compatibility & Portability | React + TypeScript, Docker | Cross-browser frontend support and containerized infrastructure via Docker Compose |
 
 ## 8. Technology Selection Risks
 
@@ -346,26 +359,37 @@ The results of these evaluations will be used to confirm or revise the proposed 
 
 ## 10. Conclusion
 
-The comparison examined three frontend technologies, three backend alternatives, and three database systems.
+The comparison examined frontend frameworks, backend platforms, relational and non-relational databases, and supporting infrastructure services.
 
-React, Node.js with Express, and PostgreSQL are proposed for the initial implementation of the Student E-Portfolio System.
+The finalized technology stack for the Student E-Portfolio System is:
 
-React supports the planned component-based user interface. Express can provide the API needed for achievement management and analytics. PostgreSQL provides relational data storage and aggregate queries suitable for the proposed data model.
+- **Backend:** Go (Gin) with JWT authentication and bcrypt password hashing
+- **Frontend:** React + TypeScript (Vite, Tailwind CSS, React Router)
+- **Database:** PostgreSQL
+- **Cache:** Redis
+- **Object Storage:** MinIO (S3-compatible)
+- **Containerization:** Docker & Docker Compose
 
-These selections are based on the current project requirements. They should be confirmed after technical evaluation and discussion with the diploma supervisor.
+This stack satisfies all MVP functional and non-functional requirements, establishes clean separation between API, UI, structured data, caching, and binary file storage, and has been validated with the initial authentication module (`DIP-14`).
 
 ## 11. References
 
-The following sources provide technical documentation for the evaluated technologies.
+The following sources provide technical documentation for the evaluated and finalized technologies.
 
-1. React Documentation. https://react.dev/
-2. Vue.js Documentation. https://vuejs.org/guide/introduction.html
-3. Angular Documentation. https://angular.dev/
-4. Express Documentation. https://expressjs.com/
-5. Django Documentation. https://docs.djangoproject.com/
-6. Django Authentication Documentation. https://docs.djangoproject.com/en/stable/topics/auth/
-7. Spring Boot Documentation. https://docs.spring.io/spring-boot/
-8. PostgreSQL Documentation. https://www.postgresql.org/docs/
-9. MySQL Documentation. https://dev.mysql.com/doc/
-10. MongoDB Documentation. https://www.mongodb.com/docs/
-11. Node.js Documentation. https://nodejs.org/en/learn
+1. Go Programming Language Documentation. https://go.dev/doc/
+2. Gin Web Framework Documentation. https://gin-gonic.com/docs/
+3. React Documentation. https://react.dev/
+4. TypeScript Documentation. https://www.typescriptlang.org/docs/
+5. Vite Documentation. https://vite.dev/
+6. Tailwind CSS Documentation. https://tailwindcss.com/docs
+7. Vue.js Documentation. https://vuejs.org/guide/introduction.html
+8. Angular Documentation. https://angular.dev/
+9. Express Documentation. https://expressjs.com/
+10. Django Documentation. https://docs.djangoproject.com/
+11. Spring Boot Documentation. https://docs.spring.io/spring-boot/
+12. PostgreSQL Documentation. https://www.postgresql.org/docs/
+13. MySQL Documentation. https://dev.mysql.com/doc/
+14. MongoDB Documentation. https://www.mongodb.com/docs/
+15. Redis Documentation. https://redis.io/docs/
+16. MinIO Documentation. https://min.io/docs/minio/linux/index.html
+17. Docker Documentation. https://docs.docker.com/
