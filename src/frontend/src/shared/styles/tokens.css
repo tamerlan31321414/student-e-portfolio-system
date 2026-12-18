@@ -1,0 +1,58 @@
+/* ==========================================================================
+   Student E-Portfolio — Editorial Minimalist Design Tokens
+   Cool monochrome palette (#F8FAFC / #FFFFFF / #0F172A / #E2E8F0)
+   with deep burgundy academic accent (#881337).
+   ========================================================================== */
+
+:root {
+  /* Palette — Cool Architectural Monochrome + Deep Burgundy Accent */
+  --color-bg: #f8fafc;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #f1f5f9;
+  --color-surface-hover: #e2e8f0;
+
+  --color-ink: #0f172a;
+  --color-ink-secondary: #334155;
+  --color-ink-muted: #64748b;
+  --color-ink-inverse: #ffffff;
+
+  --color-border: #e2e8f0;
+  --color-border-strong: #0f172a;
+
+  /* Single restrained academic accent (Deep Burgundy) */
+  --color-accent: #881337;
+  --color-accent-hover: #6f0f2d;
+  --color-accent-subtle: #fff1f2;
+  --color-accent-border: #fecdd3;
+
+  /* Semantic status colors (cool editorial tones) */
+  --color-success: #0f5132;
+  --color-success-bg: #ecfdf5;
+  --color-success-border: #a7f3d0;
+
+  --color-danger: #9f1239;
+  --color-danger-bg: #fff1f2;
+  --color-danger-border: #fda4af;
+
+  /* Typography */
+  --font-serif: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Borders & Minimal Radii (strictly 2px–4px, zero soft drop shadows) */
+  --border-width: 1px;
+  --radius-none: 0px;
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --shadow-none: none;
+
+  /* Layout Dimensions */
+  --sidebar-width: 256px;
+  --topbar-height: 56px;
+
+  /* Motion Curves & Durations */
+  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 160ms;
+  --duration-base: 280ms;
+  --duration-reveal: 380ms;
+}
