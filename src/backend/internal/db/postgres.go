@@ -31,7 +31,13 @@ func Connect(ctx context.Context, databaseURL string) (*sql.DB, error) {
 }
 
 func Migrate(ctx context.Context, conn *sql.DB) error {
-	const schema = `
+	migrations := []struct {
+		name  string
+		query string
+	}{
+		{
+			name: "users",
+			query: `
 CREATE TABLE IF NOT EXISTS users (
 	id BIGSERIAL PRIMARY KEY,
 	full_name VARCHAR(255) NOT NULL,
@@ -40,9 +46,28 @@ CREATE TABLE IF NOT EXISTS users (
 	role VARCHAR(50) NOT NULL DEFAULT 'student',
 	created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
-`
-	if _, err := conn.ExecContext(ctx, schema); err != nil {
-		return fmt.Errorf("run users migration: %w", err)
+`,
+		},
+		{
+			name: "profiles",
+			query: `
+CREATE TABLE IF NOT EXISTS profiles (
+	user_id BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+	university VARCHAR(255) NOT NULL DEFAULT '',
+	major VARCHAR(255) NOT NULL DEFAULT '',
+	course INTEGER CHECK (course IS NULL OR (course >= 1 AND course <= 6)),
+	bio TEXT NOT NULL DEFAULT '',
+	avatar_url VARCHAR(500) NOT NULL DEFAULT '',
+	updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+`,
+		},
+	}
+
+	for _, m := range migrations {
+		if _, err := conn.ExecContext(ctx, m.query); err != nil {
+			return fmt.Errorf("run %s migration: %w", m.name, err)
+		}
 	}
 	return nil
 }
