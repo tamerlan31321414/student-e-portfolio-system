@@ -11,6 +11,7 @@ import (
 
 type Dependencies struct {
 	UserRepo           repository.UserRepository
+	ProfileRepo        repository.ProfileRepository
 	TokenManager       *auth.TokenManager
 	CORSAllowedOrigins []string
 	DBHealthChecker    handlers.DBHealthChecker
@@ -23,6 +24,8 @@ func New(deps Dependencies) *gin.Engine {
 
 	healthHandler := handlers.NewHealthHandler(deps.DBHealthChecker)
 	authHandler := handlers.NewAuthHandler(deps.UserRepo, deps.TokenManager)
+	profileHandler := handlers.NewProfileHandler(deps.ProfileRepo)
+	authMiddleware := middleware.AuthRequired(deps.TokenManager)
 
 	api := r.Group("/api")
 	{
@@ -32,7 +35,13 @@ func New(deps Dependencies) *gin.Engine {
 		{
 			authGroup.POST("/register", authHandler.Register)
 			authGroup.POST("/login", authHandler.Login)
-			authGroup.GET("/me", middleware.AuthRequired(deps.TokenManager), authHandler.Me)
+			authGroup.GET("/me", authMiddleware, authHandler.Me)
+		}
+
+		profileGroup := api.Group("/profile", authMiddleware)
+		{
+			profileGroup.GET("", profileHandler.GetProfile)
+			profileGroup.PUT("", profileHandler.UpdateProfile)
 		}
 	}
 

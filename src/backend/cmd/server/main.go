@@ -39,10 +39,12 @@ func main() {
 	}
 
 	userRepo := repository.NewPostgresUserRepository(conn)
+	profileRepo := repository.NewPostgresProfileRepository(conn)
 	tokenManager := auth.NewTokenManager(cfg.JWTSecret, cfg.JWTExpiration)
 
 	engine := router.New(router.Dependencies{
 		UserRepo:           userRepo,
+		ProfileRepo:        profileRepo,
 		TokenManager:       tokenManager,
 		CORSAllowedOrigins: cfg.CORSAllowedOrigins,
 		DBHealthChecker:    conn.PingContext,
