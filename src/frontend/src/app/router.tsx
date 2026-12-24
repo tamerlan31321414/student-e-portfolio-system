@@ -2,6 +2,7 @@ import { Navigate, Outlet, Route, Routes } from 'react-router-dom';
 import { LoginPage, ProtectedRoute, RegisterPage } from '../features/auth';
 import { DashboardPage } from '../features/dashboard';
 import { HomePage } from '../features/home';
+import { ProfilePage } from '../features/profile';
 import { AppLayout, PlaceholderPage } from '../shared/ui';
 
 function ProtectedShell() {
@@ -96,26 +97,7 @@ export function AppRouter() {
             />
           }
         />
-        <Route
-          path="/profile"
-          element={
-            <PlaceholderPage
-              index="05"
-              ticket="DIP-15"
-              title="Student Profile"
-              description="Personal academic dossier displaying and updating your institutional affiliation, specialization, course year, and biography."
-              endpoints={['GET /api/profile', 'PUT /api/profile']}
-              plannedFields={[
-                'full_name',
-                'university',
-                'major',
-                'course',
-                'bio',
-                'avatar_url',
-              ]}
-            />
-          }
-        />
+        <Route path="/profile" element={<ProfilePage />} />
         <Route
           path="/settings"
           element={
