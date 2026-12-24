@@ -62,6 +62,39 @@ CREATE TABLE IF NOT EXISTS profiles (
 );
 `,
 		},
+		{
+			name: "achievements",
+			query: `
+CREATE TABLE IF NOT EXISTS achievements (
+	id BIGSERIAL PRIMARY KEY,
+	user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	title VARCHAR(255) NOT NULL,
+	category VARCHAR(50) NOT NULL CHECK (category IN (
+		'academic',
+		'competition',
+		'certification',
+		'project',
+		'research',
+		'extracurricular',
+		'other'
+	)),
+	description TEXT NOT NULL DEFAULT '',
+	date DATE NOT NULL,
+	organization VARCHAR(255) NOT NULL DEFAULT '',
+	visibility VARCHAR(20) NOT NULL DEFAULT 'public' CHECK (visibility IN ('public', 'private')),
+	created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+	updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+`,
+		},
+		{
+			name:  "idx_achievements_user_date",
+			query: `CREATE INDEX IF NOT EXISTS idx_achievements_user_date ON achievements(user_id, date DESC, id DESC);`,
+		},
+		{
+			name:  "idx_achievements_user_category",
+			query: `CREATE INDEX IF NOT EXISTS idx_achievements_user_category ON achievements(user_id, category);`,
+		},
 	}
 
 	for _, m := range migrations {
