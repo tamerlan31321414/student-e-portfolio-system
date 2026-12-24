@@ -12,6 +12,7 @@ import (
 type Dependencies struct {
 	UserRepo           repository.UserRepository
 	ProfileRepo        repository.ProfileRepository
+	AchievementRepo    repository.AchievementRepository
 	TokenManager       *auth.TokenManager
 	CORSAllowedOrigins []string
 	DBHealthChecker    handlers.DBHealthChecker
@@ -25,6 +26,7 @@ func New(deps Dependencies) *gin.Engine {
 	healthHandler := handlers.NewHealthHandler(deps.DBHealthChecker)
 	authHandler := handlers.NewAuthHandler(deps.UserRepo, deps.TokenManager)
 	profileHandler := handlers.NewProfileHandler(deps.ProfileRepo)
+	achievementHandler := handlers.NewAchievementHandler(deps.AchievementRepo)
 	authMiddleware := middleware.AuthRequired(deps.TokenManager)
 
 	api := r.Group("/api")
@@ -42,6 +44,15 @@ func New(deps Dependencies) *gin.Engine {
 		{
 			profileGroup.GET("", profileHandler.GetProfile)
 			profileGroup.PUT("", profileHandler.UpdateProfile)
+		}
+
+		achievementsGroup := api.Group("/achievements", authMiddleware)
+		{
+			achievementsGroup.GET("", achievementHandler.List)
+			achievementsGroup.POST("", achievementHandler.Create)
+			achievementsGroup.GET("/:id", achievementHandler.GetByID)
+			achievementsGroup.PUT("/:id", achievementHandler.Update)
+			achievementsGroup.DELETE("/:id", achievementHandler.Delete)
 		}
 	}
 
