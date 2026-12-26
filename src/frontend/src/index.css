@@ -9,6 +9,7 @@
 
 @layer base {
   html {
+    font-size: var(--font-size-base);
     background-color: var(--color-bg);
     color: var(--color-ink);
     font-family: var(--font-sans);
@@ -25,8 +26,13 @@
   }
 
   ::selection {
-    background-color: var(--color-ink);
+    background-color: var(--color-accent);
     color: var(--color-ink-inverse);
+  }
+
+  :focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
+    outline-offset: 2px;
   }
 }
 
@@ -41,4 +47,14 @@
   line-height: 1.25;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+}
+
+:root[data-accessibility='high-contrast'] body {
+  line-height: 1.65;
+  letter-spacing: 0.01em;
+}
+
+:root[data-accessibility='high-contrast'] .font-mono-meta {
+  font-size: 0.8125rem;
+  font-weight: 500;
 }

@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useAuth } from '../../features/auth/context/AuthContext';
+import { AccessibilityToggle } from './AccessibilityToggle';
 import { Badge } from './Badge';
 import { Button } from './Button';
 
@@ -204,8 +205,9 @@ export function AppLayout({ children }: AppLayoutProps) {
             </div>
           </div>
 
-          <div className="flex items-center gap-4">
-            <span className="hidden sm:inline font-mono text-[11px] tracking-[0.06em] text-[var(--color-ink-muted)]">
+          <div className="flex items-center gap-3">
+            <AccessibilityToggle />
+            <span className="hidden md:inline font-mono text-[11px] tracking-[0.06em] text-[var(--color-ink-muted)]">
               {todayFormatted}
             </span>
             <button

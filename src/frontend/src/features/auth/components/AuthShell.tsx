@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import { AccessibilityToggle } from '../../../shared/ui';
 
 const EDITORIAL_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
@@ -68,7 +69,10 @@ export function AuthShell({ index, heading, subheading, children, footer }: Auth
       </aside>
 
       {/* Right Form Column */}
-      <main className="flex min-h-screen flex-col justify-center px-4 py-12 sm:px-8 lg:col-span-7">
+      <main className="relative flex min-h-screen flex-col justify-center px-4 py-12 sm:px-8 lg:col-span-7">
+        <div className="absolute top-4 right-4 sm:top-6 sm:right-8">
+          <AccessibilityToggle />
+        </div>
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}

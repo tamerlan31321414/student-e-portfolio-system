@@ -1,7 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useAuth } from '../auth';
-import { Badge, Button } from '../../shared/ui';
+import { AccessibilityToggle, Badge, Button } from '../../shared/ui';
 
 const EDITORIAL_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
@@ -63,7 +63,7 @@ export function HomePage() {
       <header className="sticky top-0 z-30 border-b border-[var(--color-border)] bg-[var(--color-surface)]/95 backdrop-blur-xs">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-8">
           <Link to="/" className="group flex items-baseline gap-3 focus-visible:outline-none">
-            <span className="inline-flex h-7 w-7 items-center justify-center border border-[var(--color-border-strong)] bg-[var(--color-ink)] font-mono text-[11px] font-medium text-[var(--color-ink-inverse)] rounded-[var(--radius-xs)] transition-colors duration-[var(--duration-fast)] group-hover:border-[var(--color-accent)] group-hover:bg-[var(--color-accent)]">
+            <span className="inline-flex h-7 w-7 items-center justify-center border border-[var(--color-accent)] bg-[var(--color-accent)] font-mono text-[11px] font-medium text-[var(--color-ink-inverse)] rounded-[var(--radius-xs)] transition-colors duration-[var(--duration-fast)] group-hover:border-[var(--color-accent-hover)] group-hover:bg-[var(--color-accent-hover)]">
               EP
             </span>
             <div className="flex flex-col">
@@ -77,6 +77,7 @@ export function HomePage() {
           </Link>
 
           <nav aria-label="Header navigation" className="flex items-center gap-2 sm:gap-3">
+            <AccessibilityToggle />
             {isLoading ? (
               <span className="font-mono-meta text-[var(--color-ink-muted)]">Checking...</span>
             ) : user ? (

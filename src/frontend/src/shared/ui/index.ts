@@ -1,3 +1,10 @@
+export {
+  AccessibilityProvider,
+  ACCESSIBILITY_STORAGE_KEY,
+  useAccessibility,
+  type AccessibilityMode,
+} from './AccessibilityContext';
+export { AccessibilityToggle, type AccessibilityToggleProps } from './AccessibilityToggle';
 export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from './Button';
 export { Input, Select, type InputProps, type SelectProps } from './Input';
 export { Card, type CardProps } from './Card';
