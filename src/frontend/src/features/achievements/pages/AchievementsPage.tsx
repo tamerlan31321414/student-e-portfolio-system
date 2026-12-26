@@ -1,15 +1,22 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ApiError } from '../../../shared/api/client';
 import { Badge, Button, Card, Input, Select } from '../../../shared/ui';
 import { useAuth } from '../../auth';
-import { getAchievements } from '../api/achievementsApi';
+import {
+  createAchievement,
+  deleteAchievement,
+  getAchievements,
+  updateAchievement,
+} from '../api/achievementsApi';
+import { AchievementFormModal } from '../components/AchievementFormModal';
+import { DeleteAchievementModal } from '../components/DeleteAchievementModal';
 import {
   ACHIEVEMENT_CATEGORIES,
   ACHIEVEMENT_CATEGORY_LABELS,
   type Achievement,
   type AchievementCategory,
+  type AchievementPayload,
   type AchievementVisibility,
 } from '../types/achievement';
 
@@ -31,7 +38,6 @@ function formatAchievementDate(isoDate: string): string {
 
 export function AchievementsPage() {
   const { token } = useAuth();
-  const navigate = useNavigate();
 
   const [achievements, setAchievements] = useState<Achievement[]>([]);
   const [total, setTotal] = useState<number>(0);
@@ -43,7 +49,12 @@ export function AchievementsPage() {
 
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [reloadTick, setReloadTick] = useState<number>(0);
+
+  const [isFormOpen, setIsFormOpen] = useState<boolean>(false);
+  const [editingAchievement, setEditingAchievement] = useState<Achievement | null>(null);
+  const [deletingAchievement, setDeletingAchievement] = useState<Achievement | null>(null);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -150,6 +161,56 @@ export function AchievementsPage() {
     }
   }
 
+  function handleOpenCreate() {
+    setStatusMessage(null);
+    setEditingAchievement(null);
+    setIsFormOpen(true);
+  }
+
+  function handleOpenEdit(item: Achievement) {
+    setStatusMessage(null);
+    setEditingAchievement(item);
+    setIsFormOpen(true);
+  }
+
+  function handleCloseForm() {
+    setIsFormOpen(false);
+    setEditingAchievement(null);
+  }
+
+  async function handleFormSubmit(payload: AchievementPayload) {
+    if (!token) {
+      throw new ApiError('Authentication token is missing. Please sign in again.', 401);
+    }
+
+    if (editingAchievement) {
+      const response = await updateAchievement(token, editingAchievement.id, payload);
+      setIsFormOpen(false);
+      setEditingAchievement(null);
+      setStatusMessage(`Achievement "${response.achievement.title}" updated.`);
+      setReloadTick((prev) => prev + 1);
+    } else {
+      const response = await createAchievement(token, payload);
+      setIsFormOpen(false);
+      setStatusMessage(`Achievement "${response.achievement.title}" added to your portfolio.`);
+      setReloadTick((prev) => prev + 1);
+    }
+  }
+
+  async function handleConfirmDelete(id: number) {
+    if (!token) {
+      throw new ApiError('Authentication token is missing. Please sign in again.', 401);
+    }
+
+    const deletedTitle = deletingAchievement?.title;
+    await deleteAchievement(token, id);
+    setDeletingAchievement(null);
+    setStatusMessage(
+      deletedTitle ? `Achievement "${deletedTitle}" deleted.` : 'Achievement deleted.'
+    );
+    setReloadTick((prev) => prev + 1);
+  }
+
   return (
     <div className="space-y-8">
       {/* Editorial Header */}
@@ -176,16 +237,28 @@ export function AchievementsPage() {
         </div>
 
         <div className="shrink-0">
-          <Button
-            variant="primary"
-            size="md"
-            trailingArrow
-            onClick={() => navigate('/achievements/new')}
-          >
+          <Button variant="primary" size="md" trailingArrow onClick={handleOpenCreate}>
             Add Achievement
           </Button>
         </div>
       </header>
+
+      {/* Action Feedback Banner */}
+      {statusMessage && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-3 border border-[var(--color-success-border)] bg-[var(--color-success-bg)] px-4 py-3 text-xs text-[var(--color-success)] rounded-[var(--radius-xs)]"
+        >
+          <span>{statusMessage}</span>
+          <button
+            type="button"
+            onClick={() => setStatusMessage(null)}
+            className="font-mono text-[11px] uppercase tracking-[0.08em] underline underline-offset-4 hover:opacity-80 cursor-pointer"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
 
       {/* Filter & Search Bar */}
       <Card
@@ -326,12 +399,7 @@ export function AchievementsPage() {
                     Reset Filters
                   </Button>
                 ) : (
-                  <Button
-                    variant="primary"
-                    size="md"
-                    trailingArrow
-                    onClick={() => navigate('/achievements/new')}
-                  >
+                  <Button variant="primary" size="md" trailingArrow onClick={handleOpenCreate}>
                     Add Achievement
                   </Button>
                 )}
@@ -365,7 +433,7 @@ export function AchievementsPage() {
                     key={item.id}
                     className="px-5 py-5 transition-colors duration-[var(--duration-fast)] hover:bg-[var(--color-surface-subtle)]/50"
                   >
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                    <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                       <div className="flex min-w-0 items-baseline gap-4">
                         <span className="shrink-0 font-mono text-xs text-[var(--color-ink-muted)]">
                           {String(idx + 1).padStart(2, '0')}
@@ -398,6 +466,8 @@ export function AchievementsPage() {
                                 ? 'NO FILES'
                                 : `${fileCount} ${fileCount === 1 ? 'FILE' : 'FILES'}`}
                             </span>
+                            <span aria-hidden="true">/</span>
+                            <span>#{String(item.id).padStart(4, '0')}</span>
                           </div>
 
                           {item.description && (
@@ -408,10 +478,29 @@ export function AchievementsPage() {
                         </div>
                       </div>
 
-                      <div className="shrink-0 pl-8 sm:pl-0 sm:text-right">
-                        <span className="font-mono text-[11px] text-[var(--color-ink-muted)]">
-                          #{String(item.id).padStart(4, '0')}
-                        </span>
+                      {/* Row Actions */}
+                      <div className="flex shrink-0 items-center gap-2 pl-8 sm:pl-0">
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          roll={false}
+                          onClick={() => handleOpenEdit(item)}
+                        >
+                          Edit
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="danger"
+                          size="sm"
+                          roll={false}
+                          onClick={() => {
+                            setStatusMessage(null);
+                            setDeletingAchievement(item);
+                          }}
+                        >
+                          Delete
+                        </Button>
                       </div>
                     </div>
                   </li>
@@ -421,6 +510,21 @@ export function AchievementsPage() {
           </Card>
         </motion.div>
       )}
+
+      {/* Create / Edit Achievement Modal */}
+      <AchievementFormModal
+        isOpen={isFormOpen}
+        achievement={editingAchievement}
+        onClose={handleCloseForm}
+        onSubmit={handleFormSubmit}
+      />
+
+      {/* Delete Confirmation Modal */}
+      <DeleteAchievementModal
+        achievement={deletingAchievement}
+        onClose={() => setDeletingAchievement(null)}
+        onConfirm={handleConfirmDelete}
+      />
     </div>
   );
 }

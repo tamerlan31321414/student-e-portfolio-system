@@ -6,6 +6,11 @@ export {
   deleteAchievement,
   achievementsApi,
 } from './api/achievementsApi';
+export { AchievementFormModal, type AchievementFormModalProps } from './components/AchievementFormModal';
+export {
+  DeleteAchievementModal,
+  type DeleteAchievementModalProps,
+} from './components/DeleteAchievementModal';
 export { AchievementsPage } from './pages/AchievementsPage';
 export {
   ACHIEVEMENT_CATEGORIES,
