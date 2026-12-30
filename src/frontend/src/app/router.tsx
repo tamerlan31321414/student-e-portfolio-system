@@ -1,4 +1,5 @@
 import { Navigate, Outlet, Route, Routes } from 'react-router-dom';
+import { AchievementsPage } from '../features/achievements';
 import { LoginPage, ProtectedRoute, RegisterPage } from '../features/auth';
 import { DashboardPage } from '../features/dashboard';
 import { HomePage } from '../features/home';
@@ -53,6 +54,7 @@ export function AppRouter() {
             />
           }
         />
+        <Route path="/achievements" element={<AchievementsPage />} />
         <Route
           path="/achievements/new"
           element={
