@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"errors"
+	"log"
 	"net/http"
 	"strconv"
 	"strings"
@@ -10,9 +11,11 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"student-e-portfolio-system/backend/internal/cache"
 	"student-e-portfolio-system/backend/internal/middleware"
 	"student-e-portfolio-system/backend/internal/models"
 	"student-e-portfolio-system/backend/internal/repository"
+	"student-e-portfolio-system/backend/internal/storage"
 )
 
 const (
@@ -24,12 +27,23 @@ const (
 )
 
 type AchievementHandler struct {
-	achievements repository.AchievementRepository
+	achievements   repository.AchievementRepository
+	files          repository.FileRepository
+	storage        storage.ObjectStorage
+	analyticsCache cache.AnalyticsCache
 }
 
-func NewAchievementHandler(achievements repository.AchievementRepository) *AchievementHandler {
+func NewAchievementHandler(
+	achievements repository.AchievementRepository,
+	files repository.FileRepository,
+	objectStorage storage.ObjectStorage,
+	analyticsCache cache.AnalyticsCache,
+) *AchievementHandler {
 	return &AchievementHandler{
-		achievements: achievements,
+		achievements:   achievements,
+		files:          files,
+		storage:        objectStorage,
+		analyticsCache: analyticsCache,
 	}
 }
 
@@ -90,9 +104,30 @@ func (h *AchievementHandler) List(c *gin.Context) {
 	if items == nil {
 		items = make([]models.Achievement, 0)
 	}
-	for i := range items {
-		if items[i].Files == nil {
-			items[i].Files = make([]models.AchievementFile, 0)
+	if h.files != nil && len(items) > 0 {
+		ids := make([]int64, len(items))
+		for i := range items {
+			ids[i] = items[i].ID
+		}
+		filesByAchievement, err := h.files.ListByAchievementIDs(c.Request.Context(), ids)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{
+				"error": "failed to load achievement files",
+			})
+			return
+		}
+		for i := range items {
+			if attached, ok := filesByAchievement[items[i].ID]; ok && attached != nil {
+				items[i].Files = attached
+			} else {
+				items[i].Files = make([]models.AchievementFile, 0)
+			}
+		}
+	} else {
+		for i := range items {
+			if items[i].Files == nil {
+				items[i].Files = make([]models.AchievementFile, 0)
+			}
 		}
 	}
 
@@ -136,6 +171,8 @@ func (h *AchievementHandler) Create(c *gin.Context) {
 		item.Files = make([]models.AchievementFile, 0)
 	}
 
+	h.invalidateAnalyticsCache(c, userID)
+
 	c.JSON(http.StatusCreated, AchievementSingleResponse{
 		Achievement: item,
 	})
@@ -158,8 +195,11 @@ func (h *AchievementHandler) GetByID(c *gin.Context) {
 		return
 	}
 
-	if item.Files == nil {
-		item.Files = make([]models.AchievementFile, 0)
+	if err := h.attachFiles(c, item); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"error": "failed to load achievement files",
+		})
+		return
 	}
 
 	c.JSON(http.StatusOK, AchievementSingleResponse{
@@ -200,9 +240,14 @@ func (h *AchievementHandler) Update(c *gin.Context) {
 		return
 	}
 
-	if item.Files == nil {
-		item.Files = make([]models.AchievementFile, 0)
+	if err := h.attachFiles(c, item); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"error": "failed to load achievement files",
+		})
+		return
 	}
+
+	h.invalidateAnalyticsCache(c, userID)
 
 	c.JSON(http.StatusOK, AchievementSingleResponse{
 		Achievement: item,
@@ -220,14 +265,69 @@ func (h *AchievementHandler) Delete(c *gin.Context) {
 		return
 	}
 
+	var attachedFiles []models.FileRecord
+	if h.files != nil {
+		if _, err := h.achievements.GetByID(c.Request.Context(), id, userID); err != nil {
+			writeAchievementRepoError(c, err, "failed to verify achievement")
+			return
+		}
+		var err error
+		attachedFiles, err = h.files.ListByAchievementID(c.Request.Context(), id)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{
+				"error": "failed to load achievement files",
+			})
+			return
+		}
+	}
+
 	if err := h.achievements.Delete(c.Request.Context(), id, userID); err != nil {
 		writeAchievementRepoError(c, err, "failed to delete achievement")
 		return
 	}
 
+	if h.storage != nil {
+		for _, f := range attachedFiles {
+			if err := h.storage.DeleteObject(c.Request.Context(), f.ObjectKey); err != nil {
+				log.Printf("warning: failed to delete minio object %s for deleted achievement %d: %v", f.ObjectKey, id, err)
+			}
+		}
+	}
+
+	h.invalidateAnalyticsCache(c, userID)
+
 	c.JSON(http.StatusOK, gin.H{
 		"message": "achievement deleted",
 	})
+}
+
+func (h *AchievementHandler) invalidateAnalyticsCache(c *gin.Context, userID int64) {
+	if h.analyticsCache == nil {
+		return
+	}
+	if err := h.analyticsCache.InvalidateUser(c.Request.Context(), userID); err != nil {
+		log.Printf("warning: failed to invalidate analytics cache for user %d: %v", userID, err)
+	}
+}
+
+func (h *AchievementHandler) attachFiles(c *gin.Context, item *models.Achievement) error {
+	if h.files == nil {
+		if item.Files == nil {
+			item.Files = make([]models.AchievementFile, 0)
+		}
+		return nil
+	}
+
+	records, err := h.files.ListByAchievementID(c.Request.Context(), item.ID)
+	if err != nil {
+		return err
+	}
+	attached := make([]models.AchievementFile, 0, len(records))
+	for _, r := range records {
+		attached = append(attached, r.ToAchievementFile())
+	}
+	item.Files = attached
+	return nil
 }
 
 func (h *AchievementHandler) authenticatedUserID(c *gin.Context) (int64, bool) {

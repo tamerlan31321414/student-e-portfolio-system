@@ -12,10 +12,12 @@ import (
 	"github.com/joho/godotenv"
 
 	"student-e-portfolio-system/backend/internal/auth"
+	"student-e-portfolio-system/backend/internal/cache"
 	"student-e-portfolio-system/backend/internal/config"
 	"student-e-portfolio-system/backend/internal/db"
 	"student-e-portfolio-system/backend/internal/repository"
 	"student-e-portfolio-system/backend/internal/router"
+	"student-e-portfolio-system/backend/internal/storage"
 )
 
 func main() {
@@ -41,12 +43,49 @@ func main() {
 	userRepo := repository.NewPostgresUserRepository(conn)
 	profileRepo := repository.NewPostgresProfileRepository(conn)
 	achievementRepo := repository.NewPostgresAchievementRepository(conn)
+	fileRepo := repository.NewPostgresFileRepository(conn)
+	privacyRepo := repository.NewPostgresPrivacyRepository(conn)
+	analyticsRepo := repository.NewPostgresAnalyticsRepository(conn)
 	tokenManager := auth.NewTokenManager(cfg.JWTSecret, cfg.JWTExpiration)
+
+	minioStorage, err := storage.NewMinIOStorage(
+		cfg.MinIOEndpoint,
+		cfg.MinIOAccessKey,
+		cfg.MinIOSecretKey,
+		cfg.MinIOBucket,
+		cfg.MinIOUseSSL,
+	)
+	if err != nil {
+		log.Fatalf("failed to initialize MinIO client: %v", err)
+	}
+	bucketCtx, cancelBucket := context.WithTimeout(ctx, 5*time.Second)
+	if err := minioStorage.EnsureBucket(bucketCtx); err != nil {
+		log.Printf("warning: MinIO bucket initialization deferred (is MinIO running?): %v", err)
+	}
+	cancelBucket()
+
+	var analyticsCache cache.AnalyticsCache
+	if cfg.RedisAddr != "" {
+		redisCache, err := cache.NewRedisAnalyticsCache(ctx, cfg.RedisAddr)
+		if err != nil {
+			log.Printf("warning: Redis unavailable at %s, running analytics without cache: %v", cfg.RedisAddr, err)
+		} else {
+			defer redisCache.Close()
+			analyticsCache = redisCache
+			log.Printf("connected to Redis analytics cache at %s (TTL=%s)", cfg.RedisAddr, cfg.AnalyticsCacheTTL)
+		}
+	}
 
 	engine := router.New(router.Dependencies{
 		UserRepo:           userRepo,
 		ProfileRepo:        profileRepo,
 		AchievementRepo:    achievementRepo,
+		FileRepo:           fileRepo,
+		PrivacyRepo:        privacyRepo,
+		AnalyticsRepo:      analyticsRepo,
+		ObjectStorage:      minioStorage,
+		AnalyticsCache:     analyticsCache,
+		AnalyticsCacheTTL:  cfg.AnalyticsCacheTTL,
 		TokenManager:       tokenManager,
 		CORSAllowedOrigins: cfg.CORSAllowedOrigins,
 		DBHealthChecker:    conn.PingContext,
