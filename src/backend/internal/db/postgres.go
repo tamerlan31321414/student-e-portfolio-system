@@ -114,6 +114,18 @@ CREATE TABLE IF NOT EXISTS achievement_files (
 			name:  "idx_achievement_files_achievement_id",
 			query: `CREATE INDEX IF NOT EXISTS idx_achievement_files_achievement_id ON achievement_files(achievement_id, id ASC);`,
 		},
+		{
+			name: "privacy_settings",
+			query: `
+CREATE TABLE IF NOT EXISTS privacy_settings (
+	user_id BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+	portfolio_visibility VARCHAR(20) NOT NULL DEFAULT 'private' CHECK (portfolio_visibility IN ('public', 'private')),
+	show_email BOOLEAN NOT NULL DEFAULT FALSE,
+	show_analytics BOOLEAN NOT NULL DEFAULT TRUE,
+	updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+`,
+		},
 	}
 
 	for _, m := range migrations {

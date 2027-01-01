@@ -15,6 +15,7 @@ type Dependencies struct {
 	ProfileRepo        repository.ProfileRepository
 	AchievementRepo    repository.AchievementRepository
 	FileRepo           repository.FileRepository
+	PrivacyRepo        repository.PrivacyRepository
 	ObjectStorage      storage.ObjectStorage
 	TokenManager       *auth.TokenManager
 	CORSAllowedOrigins []string
@@ -31,6 +32,7 @@ func New(deps Dependencies) *gin.Engine {
 	profileHandler := handlers.NewProfileHandler(deps.ProfileRepo)
 	achievementHandler := handlers.NewAchievementHandler(deps.AchievementRepo, deps.FileRepo, deps.ObjectStorage)
 	fileHandler := handlers.NewFileHandler(deps.AchievementRepo, deps.FileRepo, deps.ObjectStorage)
+	privacyHandler := handlers.NewPrivacyHandler(deps.PrivacyRepo)
 	authMiddleware := middleware.AuthRequired(deps.TokenManager)
 
 	api := r.Group("/api")
@@ -64,6 +66,12 @@ func New(deps Dependencies) *gin.Engine {
 		{
 			filesGroup.GET("/:id", fileHandler.Download)
 			filesGroup.DELETE("/:id", fileHandler.Delete)
+		}
+
+		settingsGroup := api.Group("/settings", authMiddleware)
+		{
+			settingsGroup.GET("/privacy", privacyHandler.GetPrivacy)
+			settingsGroup.PUT("/privacy", privacyHandler.UpdatePrivacy)
 		}
 	}
 

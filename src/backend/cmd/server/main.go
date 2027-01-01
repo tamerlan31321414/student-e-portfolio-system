@@ -43,6 +43,7 @@ func main() {
 	profileRepo := repository.NewPostgresProfileRepository(conn)
 	achievementRepo := repository.NewPostgresAchievementRepository(conn)
 	fileRepo := repository.NewPostgresFileRepository(conn)
+	privacyRepo := repository.NewPostgresPrivacyRepository(conn)
 	tokenManager := auth.NewTokenManager(cfg.JWTSecret, cfg.JWTExpiration)
 
 	minioStorage, err := storage.NewMinIOStorage(
@@ -66,6 +67,7 @@ func main() {
 		ProfileRepo:        profileRepo,
 		AchievementRepo:    achievementRepo,
 		FileRepo:           fileRepo,
+		PrivacyRepo:        privacyRepo,
 		ObjectStorage:      minioStorage,
 		TokenManager:       tokenManager,
 		CORSAllowedOrigins: cfg.CORSAllowedOrigins,
