@@ -11,6 +11,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"student-e-portfolio-system/backend/internal/cache"
 	"student-e-portfolio-system/backend/internal/middleware"
 	"student-e-portfolio-system/backend/internal/models"
 	"student-e-portfolio-system/backend/internal/repository"
@@ -26,20 +27,23 @@ const (
 )
 
 type AchievementHandler struct {
-	achievements repository.AchievementRepository
-	files        repository.FileRepository
-	storage      storage.ObjectStorage
+	achievements   repository.AchievementRepository
+	files          repository.FileRepository
+	storage        storage.ObjectStorage
+	analyticsCache cache.AnalyticsCache
 }
 
 func NewAchievementHandler(
 	achievements repository.AchievementRepository,
 	files repository.FileRepository,
 	objectStorage storage.ObjectStorage,
+	analyticsCache cache.AnalyticsCache,
 ) *AchievementHandler {
 	return &AchievementHandler{
-		achievements: achievements,
-		files:        files,
-		storage:      objectStorage,
+		achievements:   achievements,
+		files:          files,
+		storage:        objectStorage,
+		analyticsCache: analyticsCache,
 	}
 }
 
@@ -167,6 +171,8 @@ func (h *AchievementHandler) Create(c *gin.Context) {
 		item.Files = make([]models.AchievementFile, 0)
 	}
 
+	h.invalidateAnalyticsCache(c, userID)
+
 	c.JSON(http.StatusCreated, AchievementSingleResponse{
 		Achievement: item,
 	})
@@ -241,6 +247,8 @@ func (h *AchievementHandler) Update(c *gin.Context) {
 		return
 	}
 
+	h.invalidateAnalyticsCache(c, userID)
+
 	c.JSON(http.StatusOK, AchievementSingleResponse{
 		Achievement: item,
 	})
@@ -286,9 +294,20 @@ func (h *AchievementHandler) Delete(c *gin.Context) {
 		}
 	}
 
+	h.invalidateAnalyticsCache(c, userID)
+
 	c.JSON(http.StatusOK, gin.H{
 		"message": "achievement deleted",
 	})
+}
+
+func (h *AchievementHandler) invalidateAnalyticsCache(c *gin.Context, userID int64) {
+	if h.analyticsCache == nil {
+		return
+	}
+	if err := h.analyticsCache.InvalidateUser(c.Request.Context(), userID); err != nil {
+		log.Printf("warning: failed to invalidate analytics cache for user %d: %v", userID, err)
+	}
 }
 
 func (h *AchievementHandler) attachFiles(c *gin.Context, item *models.Achievement) error {

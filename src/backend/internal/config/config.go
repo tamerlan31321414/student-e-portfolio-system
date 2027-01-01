@@ -19,6 +19,8 @@ type Config struct {
 	MinIOSecretKey     string
 	MinIOBucket        string
 	MinIOUseSSL        bool
+	RedisAddr          string
+	AnalyticsCacheTTL  time.Duration
 }
 
 func Load() Config {
@@ -51,6 +53,14 @@ func Load() Config {
 	minioSecretKey := getEnv("MINIO_ROOT_PASSWORD", "minioadmin123")
 	minioBucket := getEnv("MINIO_BUCKET", "eportfolio-files")
 	minioUseSSL := strings.EqualFold(getEnv("MINIO_USE_SSL", "false"), "true")
+	redisAddr := getEnv("REDIS_ADDR", "localhost:6379")
+
+	cacheTTLSeconds := 300
+	if rawTTL := os.Getenv("ANALYTICS_CACHE_TTL_SECONDS"); rawTTL != "" {
+		if parsed, err := strconv.Atoi(rawTTL); err == nil && parsed > 0 {
+			cacheTTLSeconds = parsed
+		}
+	}
 
 	return Config{
 		Port:               port,
@@ -64,6 +74,8 @@ func Load() Config {
 		MinIOSecretKey:     minioSecretKey,
 		MinIOBucket:        minioBucket,
 		MinIOUseSSL:        minioUseSSL,
+		RedisAddr:          redisAddr,
+		AnalyticsCacheTTL:  time.Duration(cacheTTLSeconds) * time.Second,
 	}
 }
 

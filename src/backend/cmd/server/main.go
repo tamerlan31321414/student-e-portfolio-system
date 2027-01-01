@@ -12,6 +12,7 @@ import (
 	"github.com/joho/godotenv"
 
 	"student-e-portfolio-system/backend/internal/auth"
+	"student-e-portfolio-system/backend/internal/cache"
 	"student-e-portfolio-system/backend/internal/config"
 	"student-e-portfolio-system/backend/internal/db"
 	"student-e-portfolio-system/backend/internal/repository"
@@ -44,6 +45,7 @@ func main() {
 	achievementRepo := repository.NewPostgresAchievementRepository(conn)
 	fileRepo := repository.NewPostgresFileRepository(conn)
 	privacyRepo := repository.NewPostgresPrivacyRepository(conn)
+	analyticsRepo := repository.NewPostgresAnalyticsRepository(conn)
 	tokenManager := auth.NewTokenManager(cfg.JWTSecret, cfg.JWTExpiration)
 
 	minioStorage, err := storage.NewMinIOStorage(
@@ -62,13 +64,28 @@ func main() {
 	}
 	cancelBucket()
 
+	var analyticsCache cache.AnalyticsCache
+	if cfg.RedisAddr != "" {
+		redisCache, err := cache.NewRedisAnalyticsCache(ctx, cfg.RedisAddr)
+		if err != nil {
+			log.Printf("warning: Redis unavailable at %s, running analytics without cache: %v", cfg.RedisAddr, err)
+		} else {
+			defer redisCache.Close()
+			analyticsCache = redisCache
+			log.Printf("connected to Redis analytics cache at %s (TTL=%s)", cfg.RedisAddr, cfg.AnalyticsCacheTTL)
+		}
+	}
+
 	engine := router.New(router.Dependencies{
 		UserRepo:           userRepo,
 		ProfileRepo:        profileRepo,
 		AchievementRepo:    achievementRepo,
 		FileRepo:           fileRepo,
 		PrivacyRepo:        privacyRepo,
+		AnalyticsRepo:      analyticsRepo,
 		ObjectStorage:      minioStorage,
+		AnalyticsCache:     analyticsCache,
+		AnalyticsCacheTTL:  cfg.AnalyticsCacheTTL,
 		TokenManager:       tokenManager,
 		CORSAllowedOrigins: cfg.CORSAllowedOrigins,
 		DBHealthChecker:    conn.PingContext,
