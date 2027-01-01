@@ -95,6 +95,25 @@ CREATE TABLE IF NOT EXISTS achievements (
 			name:  "idx_achievements_user_category",
 			query: `CREATE INDEX IF NOT EXISTS idx_achievements_user_category ON achievements(user_id, category);`,
 		},
+		{
+			name: "achievement_files",
+			query: `
+CREATE TABLE IF NOT EXISTS achievement_files (
+	id BIGSERIAL PRIMARY KEY,
+	achievement_id BIGINT NOT NULL REFERENCES achievements(id) ON DELETE CASCADE,
+	user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	file_name VARCHAR(255) NOT NULL,
+	content_type VARCHAR(100) NOT NULL,
+	size_bytes BIGINT NOT NULL CHECK (size_bytes > 0 AND size_bytes <= 10485760),
+	object_key VARCHAR(512) NOT NULL UNIQUE,
+	created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+`,
+		},
+		{
+			name:  "idx_achievement_files_achievement_id",
+			query: `CREATE INDEX IF NOT EXISTS idx_achievement_files_achievement_id ON achievement_files(achievement_id, id ASC);`,
+		},
 	}
 
 	for _, m := range migrations {

@@ -14,6 +14,11 @@ type Config struct {
 	JWTSecret          string
 	JWTExpiration      time.Duration
 	CORSAllowedOrigins []string
+	MinIOEndpoint      string
+	MinIOAccessKey     string
+	MinIOSecretKey     string
+	MinIOBucket        string
+	MinIOUseSSL        bool
 }
 
 func Load() Config {
@@ -41,6 +46,12 @@ func Load() Config {
 		origins = []string{"http://localhost:5173"}
 	}
 
+	minioEndpoint := getEnv("MINIO_ENDPOINT", "localhost:9000")
+	minioAccessKey := getEnv("MINIO_ROOT_USER", "minioadmin")
+	minioSecretKey := getEnv("MINIO_ROOT_PASSWORD", "minioadmin123")
+	minioBucket := getEnv("MINIO_BUCKET", "eportfolio-files")
+	minioUseSSL := strings.EqualFold(getEnv("MINIO_USE_SSL", "false"), "true")
+
 	return Config{
 		Port:               port,
 		GinMode:            ginMode,
@@ -48,6 +59,11 @@ func Load() Config {
 		JWTSecret:          jwtSecret,
 		JWTExpiration:      time.Duration(expHours) * time.Hour,
 		CORSAllowedOrigins: origins,
+		MinIOEndpoint:      minioEndpoint,
+		MinIOAccessKey:     minioAccessKey,
+		MinIOSecretKey:     minioSecretKey,
+		MinIOBucket:        minioBucket,
+		MinIOUseSSL:        minioUseSSL,
 	}
 }
 

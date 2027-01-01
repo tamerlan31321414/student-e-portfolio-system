@@ -7,12 +7,15 @@ import (
 	"student-e-portfolio-system/backend/internal/handlers"
 	"student-e-portfolio-system/backend/internal/middleware"
 	"student-e-portfolio-system/backend/internal/repository"
+	"student-e-portfolio-system/backend/internal/storage"
 )
 
 type Dependencies struct {
 	UserRepo           repository.UserRepository
 	ProfileRepo        repository.ProfileRepository
 	AchievementRepo    repository.AchievementRepository
+	FileRepo           repository.FileRepository
+	ObjectStorage      storage.ObjectStorage
 	TokenManager       *auth.TokenManager
 	CORSAllowedOrigins []string
 	DBHealthChecker    handlers.DBHealthChecker
@@ -26,7 +29,8 @@ func New(deps Dependencies) *gin.Engine {
 	healthHandler := handlers.NewHealthHandler(deps.DBHealthChecker)
 	authHandler := handlers.NewAuthHandler(deps.UserRepo, deps.TokenManager)
 	profileHandler := handlers.NewProfileHandler(deps.ProfileRepo)
-	achievementHandler := handlers.NewAchievementHandler(deps.AchievementRepo)
+	achievementHandler := handlers.NewAchievementHandler(deps.AchievementRepo, deps.FileRepo, deps.ObjectStorage)
+	fileHandler := handlers.NewFileHandler(deps.AchievementRepo, deps.FileRepo, deps.ObjectStorage)
 	authMiddleware := middleware.AuthRequired(deps.TokenManager)
 
 	api := r.Group("/api")
@@ -53,6 +57,13 @@ func New(deps Dependencies) *gin.Engine {
 			achievementsGroup.GET("/:id", achievementHandler.GetByID)
 			achievementsGroup.PUT("/:id", achievementHandler.Update)
 			achievementsGroup.DELETE("/:id", achievementHandler.Delete)
+			achievementsGroup.POST("/:id/files", fileHandler.Upload)
+		}
+
+		filesGroup := api.Group("/files", authMiddleware)
+		{
+			filesGroup.GET("/:id", fileHandler.Download)
+			filesGroup.DELETE("/:id", fileHandler.Delete)
 		}
 	}
 
